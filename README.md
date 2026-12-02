@@ -40,7 +40,7 @@ Why now:
   An AI agent reading invoices inherits that attack: one convincing email away from a wire.
 - **The networks are building agent verification.** Visa's Trusted Agent Protocol helps merchants recognise
   trusted agents, and Mastercard pairs Agent Pay with "Verifiable Intent" for agent permissions
-  ([Visa](https://hk.review.visa.com/en_HK/about-visa/newsroom/press-releases/the-key-forces-driving-payments-for-2026-from-agentic-commerce-to-interoperable-payments.html),
+  ([Visa](https://www.visa.com.hk/en_HK/about-visa/newsroom/press-releases/the-key-forces-driving-payments-for-2026-from-agentic-commerce-to-interoperable-payments.html),
   [Mastercard](https://www.mastercard.com/in/en/news-and-trends/stories/2026/mastercard-agentic-commerce-vision.html)).
   Both are card-network credentials. On a chain, nobody vouches for an agent.
 - **On-chain agent payments can't tell who is paying.** "A scheduled script and an agent produce the same record"
@@ -258,7 +258,7 @@ ME Hub fixed deposit the contract reads live from x/wstaking.
 ## The kill switch, on a real ME Hub node
 
 Only ME Hub's global DAO (`MsgUpdateDidStatus`) or the KYC issuer (`MsgRemove`) can suspend an ME ID, and on
-testnet we are neither (all 253 testnet ME IDs are active today). So `scripts/killswitch.sh` runs against a local
+testnet we are neither (all 277 testnet ME IDs were active on 2026-12-02: [census](runs/testnet-me-id-census-2026-12-02.json), `node scripts/me-id-census.mjs`). So `scripts/killswitch.sh` runs against a local
 ME Hub node built from `openmetaearth/me-hub` (see [`devnet/`](devnet/README.md)), playing the DAO there.
 `scripts/testnet-killswitch.sh` is ready for testnet: it holds a payment, watches x/did, and records the refusals as soon
 as the owner's ME ID stops being active (it checks every 6 s). Recorded on the node in `runs/devnet-killswitch-*.txt`:
@@ -280,7 +280,8 @@ client (`runs/devnet-obey-*.txt`) and agent-to-agent commerce (`runs/devnet-comm
 
 ```bash
 npm ci
-npm test          # 44 contract tests (incl. a random-operation accounting test and garbage-input parser checks) + 33 JS tests (amounts, send outcomes incl. a halted chain, offline tx proofs, RPC failover, MCP, paywall, SSRF, CLI, fixed-deposit encoding)
+npm test          # needs Rust 1.81 (`rustup toolchain install 1.81.0`); without it, `npm run test:js` runs the JS half
+                  # 44 contract tests (incl. a random-operation accounting test and garbage-input parser checks) + 33 JS tests (amounts, send outcomes incl. a halted chain, offline tx proofs, RPC failover, MCP, paywall, SSRF, CLI, fixed-deposit encoding)
 npm run build     # reproducible wasm (needs Rust 1.81 + wasm32, binaryen, cosmwasm-check 1.5.8)
 npm run judge     # verify + JS tests + run records + every linked testnet tx, read-only, one line each
 npm run verify    # deployed code == artifacts/leash_id.wasm, and no admin can swap it

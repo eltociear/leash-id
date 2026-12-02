@@ -1,0 +1,16 @@
+{
+ "chain_id": "mechain_400-1",
+ "height": 5636686,
+ "time": "2026-12-02T18:07:06.377141204Z",
+ "source": "https://beta-hub-1317.explorer-testnet.me/metaearth/did/did_infos",
+ "me_ids": 277,
+ "reported_total": 277,
+ "by_status": {
+  "DID_STATUS_ACTIVE": 277
+ },
+ "by_kyc_level": {
+  "KYC_LEVEL_TWO": 179,
+  "KYC_LEVEL_ONE": 98
+ },
+ "not_active": []
+}

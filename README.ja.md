@@ -40,7 +40,7 @@ AI エージェントが請求書を払い、サービスを買い始めてい�
   請求書を読む AI エージェントは、この攻撃をそのまま受け継ぎます。説得力のあるメール 1 通で送金してしまいかねません。
 - **カード会社はエージェントの検証の仕組みを作り始めています。** Visa の Trusted Agent Protocol は加盟店が信頼できる
   エージェントを見分けるためのもので、Mastercard は Agent Pay と、エージェントの権限を示す「Verifiable Intent」を組み合わせています
-  （[Visa](https://hk.review.visa.com/en_HK/about-visa/newsroom/press-releases/the-key-forces-driving-payments-for-2026-from-agentic-commerce-to-interoperable-payments.html)、
+  （[Visa](https://www.visa.com.hk/en_HK/about-visa/newsroom/press-releases/the-key-forces-driving-payments-for-2026-from-agentic-commerce-to-interoperable-payments.html)、
   [Mastercard](https://www.mastercard.com/in/en/news-and-trends/stories/2026/mastercard-agentic-commerce-vision.html)）。
   どちらもカードネットワークの中の資格情報です。チェーンの上では、誰もエージェントを保証しません。
 - **チェーン上のエージェント決済では、誰が払っているのか分かりません。** 「定期実行のスクリプトとエージェントは同じ記録を残す」
@@ -245,7 +245,7 @@ CFO はエージェントをすぐ止められます。**テストネットで�
 ## キルスイッチ（本物の ME Hub ノードで）
 
 ME ID を停止できるのは ME Hub のグローバル DAO（`MsgUpdateDidStatus`）か KYC 審査担当（`MsgRemove`）だけで、テストネットでは
-私たちはどちらでもありません（現在テストネットの ME ID 253 件はすべて有効）。そのため `scripts/killswitch.sh` は `openmetaearth/me-hub` からビルドした
+私たちはどちらでもありません（2026-12-02 時点でテストネットの ME ID 277 件はすべて有効: [集計](runs/testnet-me-id-census-2026-12-02.json)、`node scripts/me-id-census.mjs`）。そのため `scripts/killswitch.sh` は `openmetaearth/me-hub` からビルドした
 ローカルの ME Hub ノードで、DAO の役も担って実行します（[`devnet/`](devnet/README.md) を参照）。テストネット用の
 `scripts/testnet-killswitch.sh` も用意してあり、支払いを保留にしたまま x/did を見張り、オーナーの ME ID が止まるとすぐ（6 秒ごとに確認）拒否を記録します。記録は `runs/devnet-killswitch-*.txt` にあります。
 
@@ -265,7 +265,8 @@ ME ID を停止できるのは ME Hub のグローバル DAO（`MsgUpdateDidStat
 
 ```bash
 npm ci
-npm test          # コントラクトのテスト 44 件（ランダム操作による帳尻テスト、ゴミ入力でのパーサー検査を含む）+ JS のテスト 33 件（金額、送信結果（チェーン停止時を含む）、オフラインの取引証明、RPC の切り替え、MCP、ペイウォール、SSRF、CLI、定期預金のエンコード）
+npm test          # Rust 1.81 が必要（`rustup toolchain install 1.81.0`）。無ければ `npm run test:js` で JS 側だけ実行
+                  # コントラクトのテスト 44 件（ランダム操作による帳尻テスト、ゴミ入力でのパーサー検査を含む）+ JS のテスト 33 件（金額、送信結果（チェーン停止時を含む）、オフラインの取引証明、RPC の切り替え、MCP、ペイウォール、SSRF、CLI、定期預金のエンコード）
 npm run build     # 再現可能な wasm（Rust 1.81 + wasm32、binaryen、cosmwasm-check 1.5.8 が必要）
 npm run verify    # デプロイ済みのコード == artifacts/leash_id.wasm であり、admin がコードを差し替えられないこと
 npm run devnet    # ローカル ME Hub ノード: MCP 経由の Claude、obey-everything、キルスイッチ、取引 → runs/
