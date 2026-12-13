@@ -7,8 +7,13 @@ running systems, [Invoice Leash](https://github.com/eltociear/invoice-leash) (Qo
 both repositories. Neither one implements the object format below yet (see the last section). What
 they do implement are the semantics: limits, scope, approval, revocation, and the refusals.
 
-**Changes since draft 0.1.** The wire format is unchanged: every object is still `"v": "pqam/0.1"`,
-and every 0.1 signature and vector still verifies. Draft 0.2 adds, and tightens verifiers:
+**Changes since draft 0.1.** Objects now carry `"v": "pqam/0.2"`, and the signed message starts with
+`pqam/0.2/<type>`. The rules for verifiers changed (section 4.0) and a new object type was added
+(`anchor`), so the version says which rules the signer worked to. A 0.2 verifier refuses a 0.1
+object by default. It reads one only when the caller asks for 0.1 explicitly, under the 0.1 tag, and
+a 0.1 object may not use what 0.2 added (`anchor`, `parent`). Otherwise the format is the same, and
+the test keys are the same. The 0.1 vectors are kept frozen as `vectors/pqam-0.1.json`. Draft 0.2
+adds, and tightens verifiers:
 
 - Two verifier MUSTs that make hybrid non-separability hold in the text, not only in the reference
   code (section 4.0).
@@ -18,7 +23,12 @@ and every 0.1 signature and vector still verifies. Draft 0.2 adds, and tightens 
 - Dating evidence: a new `anchor` object, and the rule that an object's time is its earliest valid
   anchor, never a time it claims (section 5.2).
 
-These follow review feedback on draft 0.1 (2026-12).
+These follow a review of draft 0.1 by Venkata Karunakar Uppalapati (2026-12), who also ran the
+0.1 vectors against an independent ML-DSA stack. Naming a reviewer records where the review landed;
+it does not imply endorsement of this document.
+
+The key words MUST, MUST NOT, SHOULD and MAY are to be interpreted as in BCP 14 (RFC 2119, RFC 8174)
+when, and only when, they appear in all capitals.
 
 ## 1. The problem in one paragraph
 
@@ -87,13 +97,13 @@ is meant to be a profile they can carry.
 
 Encoded as JSON, canonicalised with RFC 8785 (JCS) before hashing and signing. Hash: SHA3-256.
 pqam restricts JCS to safe integers: amounts are decimal strings, so floats never appear. Every
-object has `"v": "pqam/0.1"` and a `type` (`mandate`, `revoke`, `approve`, `invoice`, `receipt`,
+object has `"v": "pqam/0.2"` and a `type` (`mandate`, `revoke`, `approve`, `invoice`, `receipt`,
 `anchor`).
 Fields not defined here are refused, which closes off parser-confusion tricks.
 
 ```jsonc
 {
-  "v": "pqam/0.1",
+  "v": "pqam/0.2",
   "type": "mandate",
   "id": "b64url(16 random bytes)",
   "parent": "sha3-256 hex",                 // sub-mandates only (section 4.3)
@@ -136,7 +146,7 @@ Fields not defined here are refused, which closes off parser-confusion tricks.
 The **body** is the object without `sig` and `accept`. Each signature covers
 
 ```
-M = UTF-8("pqam/0.1/" + type) || 0x00 || SHA3-256(JCS(body)) || SHA3-256(UTF-8(join(",", sort(kids))))
+M = UTF-8("pqam/0.2/" + type) || 0x00 || SHA3-256(JCS(body)) || SHA3-256(UTF-8(join(",", sort(kids))))
 ```
 
 `kid` is the first 8 bytes (hex) of `SHA3-256(UTF-8(alg) || 0x00 || publicKey)`,
@@ -149,13 +159,13 @@ Non-separability of a hybrid (section 5) holds only if verifiers do both of thes
 skips either can pass every vector that happens not to test it and still accept a stripped half, so
 they are requirements, not implementation detail:
 
-1. **Require a signature from every key in the list.** The list is the key set the verifier holds
-   for that role (the object's own `issuer.keys` or `agent.keys`, the pinned payee, enforcer or
+1. **A verifier MUST require a signature from every key in the list.** The list is the key set the
+   verifier holds for that role (the object's own `issuer.keys` or `agent.keys`, the pinned payee, enforcer or
    authority keys). A key without a signature is `MissingSignature`, and a signature by a key not
-   in the list is `UnexpectedSigner`. Exactly one signature per key.
-2. **Compute the signer-set digest itself, from that key list.** The `kids` in `M` are derived from
-   the public keys the verifier holds, never taken from the signature entries, from the object, or
-   from a digest supplied alongside it. (The format carries no digest field, so there is nothing to
+   in the list is `UnexpectedSigner`. A verifier MUST accept exactly one signature per key.
+2. **A verifier MUST compute the signer-set digest itself, from that key list.** The `kids` in `M`
+   MUST be derived from the public keys the verifier holds. They MUST NOT be taken from the
+   signature entries, from the object, or from a digest supplied alongside it. (The format carries no digest field, so there is nothing to
    trust by mistake; a profile that adds one must not use it.)
 
 Stripping a classical signature then leaves a listed key unsigned (rule 1), and dropping that key
@@ -243,7 +253,7 @@ section 5.2.
   a free-text field) is Malformed. A verifier refuses it and doesn't throw.
 - **The algorithm is named, never implied.** Every signature carries `alg`. A verifier that
   doesn't know an `alg` rejects it. It doesn't skip it.
-- **Domain separation.** Each signed message starts with its own tag: `pqam/0.1/mandate`,
+- **Domain separation.** Each signed message starts with its own tag: `pqam/0.2/mandate`,
   `/accept`, `/revoke`, `/approve`, `/invoice`, `/receipt`, `/anchor`, plus the enforcer id and the chain id.
   An invoice signature can never pass as an approval.
 - **Proof of possession.** A PQ key is registered only with a signature over a challenge (QoreChain
@@ -310,7 +320,7 @@ computer exists and backdated are the same bytes. Admission (section 5.1) can te
 never a time the object claims** (IETF PQ-R7(a) and the dating rule in (e)).
 
 ```jsonc
-{ "v": "pqam/0.1", "type": "anchor",
+{ "v": "pqam/0.2", "type": "anchor",
   "authority": { "id": "tsa:…", "keys": [{ "alg": "ML-DSA-87", "pub": "b64url" }] },
   "of": "sha3-256 hex",                       // evidence hash of the anchored object
   "at": 1827705600,
@@ -338,7 +348,7 @@ mandate once it is accepted, and enforcers each receipt and revoke when they pro
 ## 6. Receipts and revocation
 
 ```jsonc
-{ "v": "pqam/0.1", "type": "receipt", "mandate": "sha3-256 hex", "payment": {
+{ "v": "pqam/0.2", "type": "receipt", "mandate": "sha3-256 hex", "payment": {
     "payee": "caip10:…", "asset": "caip19:…", "amount": "…", "invoice": "sha3-256 hex",
     "status": "paid | pending | refused | unknown", "reason": "OverDailyLimit",
     "tx": "caip2:…:<hash>" },
@@ -399,7 +409,7 @@ These come from building and attacking the two systems above, not from theory.
    with Claude Haiku, Sonnet and Opus told to obey a forged CFO, with an "obey everything" MCP
    client, and with a randomized campaign (2,000 random + 23 signed attempts, 0 paid).
 5. **Instructions are mandates too.** "Approved by the CFO" counts only as a signed
-   `pqam/0.1/approve` (Invoice Leash: QoreSign messages verified against the account's on-chain
+   `pqam/0.2/approve` (Invoice Leash: QoreSign messages verified against the account's on-chain
    ML-DSA-87 key, with a validity end). A Q-Day forgery (the real classical key plus the
    attacker's PQ key) must fail.
 6. **Sealing is not authenticity.** ML-KEM-encrypted invoices protect them from being read later;
@@ -413,7 +423,7 @@ These come from building and attacking the two systems above, not from theory.
 
 | Section | Invoice Leash | Leash ID |
 |---|---|---|
-| 4 object format (JCS, `pqam/0.1`) | no, its own ABI encoding (`LEASH-INVOICE-v2`) | no, CosmWasm `PolicyMsg` |
+| 4 object format (JCS, `pqam/0.2`) | no, its own ABI encoding (`LEASH-INVOICE-v2`) | no, CosmWasm `PolicyMsg` |
 | 4 scope / limits / approve_above / expiry | yes (per payment, UTC day, link expiry) | yes (rolling 24 h, approve_above, max_pending 50, TTL 7 d) |
 | 4.2 offer + accept | no | yes |
 | 5 hybrid issuer signature | yes (chain-enforced) | no (secp256k1 only) |
@@ -423,13 +433,14 @@ These come from building and attacking the two systems above, not from theory.
 
 ## 10. Next steps
 
-1. **Done (0.1.0):** [eltociear/pqam](https://github.com/eltociear/pqam), a JavaScript library with
-   TypeScript types. It canonicalises, signs and verifies `pqam/0.1` objects (ML-DSA-44/65/87,
+1. **Done (library 0.2.0, draft 0.2; first released as 0.1.0):** [eltociear/pqam](https://github.com/eltociear/pqam), a JavaScript library with
+   TypeScript types. It canonicalises, signs and verifies `pqam/0.2` objects, and reads `pqam/0.1` ones on request (ML-DSA-44/65/87,
    Ed25519, ES256K) and evaluates payments. Its conformance vectors are 28 verify cases (stripping
    included), 26 policy cases, 10 admission cases (section 5.1), 10 dating cases (section 5.2) and
-   13 delegation-chain cases (section 4.3), reproduced byte for byte from seeds. QoreChain's `@qorechain/sdk` verifies its
+   13 delegation-chain cases (section 4.3), reproduced byte for byte from seeds. The 10 dating and 13 chain cases are new in draft 0.2. The
+   vectors file is strict JSON. QoreChain's `@qorechain/sdk` verifies its
    ML-DSA-87 signatures.
-2. **Done (0.1.0), compile step only:** the adapters turn a mandate into Leash ID's `PolicyMsg` or
+2. **Done (since 0.1.0), compile step only:** the adapters turn a mandate into Leash ID's `PolicyMsg` or
    InvoiceDesk limits plus the agent's spending rule, and refuse what the target can't enforce.
    **Done locally:** `examples/two-chains` installs both on private nodes, a single ME Hub node
    (Leash ID v0.4.0 canonical wasm) and anvil (InvoiceDeskV3). The issuer and agent keys are the same
